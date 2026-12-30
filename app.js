@@ -55,9 +55,37 @@
 
   // ---------- sources: each yields batches of { id, title, image, link } ----------
   const pad = (n) => String(n).padStart(2, "0");
-  function episodeTitle(ep, show) {
-    if (ep.number == null) return `${show.name} s${pad(ep.season)} special`;
-    return `${show.name} s${pad(ep.season)} e${pad(ep.number)}`;
+
+  // [1, 2, 3, 5] becomes "e01-e03, e05"
+  function episodeRanges(numbers) {
+    const runs = [];
+    for (const n of [...new Set(numbers)].sort((a, b) => a - b)) {
+      const run = runs.at(-1);
+      if (run && n === run[1] + 1) run[1] = n;
+      else runs.push([n, n]);
+    }
+    return runs.map(([a, b]) => (a === b ? `e${pad(a)}` : `e${pad(a)}-e${pad(b)}`)).join(", ");
+  }
+
+  // One card for all the episodes of a season that a show released on the same day.
+  function batchEpisodes(entries, day) {
+    const batches = new Map();
+    for (const { ep, show } of entries) {
+      const special = ep.number == null;
+      const id = special ? `special-${ep.id}` : `${show.id}-${ep.season}-${day}`;
+      if (!batches.has(id)) batches.set(id, { id, show, season: ep.season, special, eps: new Map() });
+      batches.get(id).eps.set(ep.id, ep); // the same episode can be in more than one list
+    }
+    return [...batches.values()].map(({ id, show, season, special, eps }) => {
+      const list = [...eps.values()];
+      return {
+        id,
+        day,
+        title: `${show.name} s${pad(season)} ${special ? "special" : episodeRanges(list.map((ep) => ep.number))}`,
+        image: show.image?.medium,
+        link: (list.length === 1 && list[0].url) || show.url,
+      };
+    });
   }
 
   // Newest day first. Three lists per day: broadcast, local streaming, global streaming.
@@ -71,8 +99,7 @@
           (path) => getJson(`https://api.tvmaze.com/${path}&date=${day}`, { slot: tvmazeSlot })
         )
       );
-      day = dayBefore(day);
-      return lists
+      const entries = lists
         .flat()
         .map((ep) => ({ ep, show: ep.show || ep._embedded?.show }))
         .filter(({ show }) => show && !config.hiddenTvTypes.includes(show.type))
@@ -80,15 +107,11 @@
           (a, b) =>
             (b.show.weight || 0) - (a.show.weight || 0) ||
             a.show.id - b.show.id ||
-            a.ep.season - b.ep.season ||
-            (a.ep.number ?? Infinity) - (b.ep.number ?? Infinity)
-        )
-        .map(({ ep, show }) => ({
-          id: ep.id,
-          title: episodeTitle(ep, show),
-          image: show.image?.medium,
-          link: ep.url || show.url,
-        }));
+            a.ep.season - b.ep.season
+        );
+      const batches = batchEpisodes(entries, day);
+      day = dayBefore(day);
+      return batches;
     };
   }
 
@@ -186,6 +209,50 @@
     return li;
   }
 
+  // ---------- week and month headings ----------
+  const mondayOf = (day) => {
+    const d = parse(day);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return iso(d);
+  };
+  const GROUPS = {
+    week: {
+      key: mondayOf,
+      label(monday) {
+        const thisMonday = mondayOf(iso(new Date()));
+        if (monday === thisMonday) return "This week";
+        if (monday === mondayOf(dayBefore(thisMonday))) return "Last week";
+        const sunday = parse(monday);
+        sunday.setDate(sunday.getDate() + 6);
+        return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).formatRange(parse(monday), sunday);
+      },
+    },
+    month: {
+      key: (day) => day.slice(0, 7),
+      label: (month) => parse(`${month}-01`).toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+    },
+  };
+
+  // Items arrive newest first, so a new key always starts a new section at the end.
+  // Movies carry no day and share one section without a heading.
+  function addItem(v, item) {
+    const group = item.day && GROUPS[$("group").value];
+    const key = group ? group.key(item.day) : "all";
+    if (v.sectionKey !== key) {
+      const section = document.createElement("section");
+      if (group) {
+        const heading = document.createElement("h2");
+        heading.textContent = group.label(key);
+        section.append(heading);
+      }
+      v.grid = document.createElement("ul");
+      section.append(v.grid);
+      $("releases").append(section);
+      v.sectionKey = key;
+    }
+    v.grid.append(card(item));
+  }
+
   const nearEnd = () => $("sentinel").getBoundingClientRect().top < innerHeight + 800;
 
   // Loads batches until the page is filled past the bottom of the window.
@@ -202,8 +269,11 @@
           v.done = true;
           break;
         }
-        const fresh = batch.filter((item) => !v.seen.has(item.id) && v.seen.add(item.id));
-        $("grid").append(...fresh.map(card));
+        for (const item of batch) {
+          if (v.seen.has(item.id)) continue;
+          v.seen.add(item.id);
+          addItem(v, item);
+        }
       }
       $("status").textContent = !v.done
         ? ""
@@ -233,9 +303,10 @@
     const pretty = parse(since).toLocaleDateString(undefined, { dateStyle: "long" });
     $("heading").textContent = `${TABS[tab].label} released since ${pretty}`;
     document.title = tab === "tv" ? "New TV releases" : "New movie releases";
-    $("grid").replaceChildren();
+    $("releases").replaceChildren();
     $("status").textContent = "";
     $("retry").hidden = true;
+    $("group-field").hidden = tab !== "tv";
     scrollTo(0, 0);
 
     fill();
@@ -247,6 +318,7 @@
   $("since").addEventListener("change", (e) => {
     if (e.target.checkValidity()) render();
   });
+  $("group").addEventListener("change", render);
   $("retry").addEventListener("click", () => {
     $("retry").hidden = true;
     view.failed = false;

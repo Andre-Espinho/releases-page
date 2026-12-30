@@ -13,12 +13,20 @@
     <a href="#tv" data-tab="tv">TV</a>
     <a href="#movies" data-tab="movies">Movies</a>
   </nav>
-  <label>Released since <input type="date" id="since" required></label>
+  <div class="controls">
+    <label id="group-field">Group by
+      <select id="group" autocomplete="off">
+        <option value="week">Week</option>
+        <option value="month">Month</option>
+      </select>
+    </label>
+    <label>Released since <input type="date" id="since" required></label>
+  </div>
 </header>
 
 <main>
   <h1 id="heading"></h1>
-  <ul id="grid"></ul>
+  <div id="releases"></div>
   <p id="status" role="status"></p>
   <button id="retry" type="button" hidden>Try again</button>
   <div id="sentinel"></div>

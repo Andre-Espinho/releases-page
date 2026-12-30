@@ -18,7 +18,8 @@ Any other static host works the same way.
 
 None of these needs a key or an account.
 
-- TV: [TVmaze](https://www.tvmaze.com/api), CC BY-SA. Newest day first.
+- TV: [TVmaze](https://www.tvmaze.com/api), CC BY-SA. Newest first, under week (Monday to Sunday) or month
+  headings. Episodes of a season released on the same day share one card, such as "Name s01 e01-e08".
 - Movies: [Wikidata](https://www.wikidata.org/) for release dates, in any country, and
   [Wikipedia](https://en.wikipedia.org/) for posters. Newest first. A film appears once it has an
   English Wikipedia article and an exact release date in Wikidata, so small releases can be missing.
