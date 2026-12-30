@@ -3,6 +3,22 @@
   const config = window.RELEASES_CONFIG;
   const $ = (id) => document.getElementById(id);
 
+  // Browsers keep files for a few minutes, so just after an update this script can meet an
+  // older index.html. Reload once to fetch the matching one.
+  if (!$("releases") || !$("group")) {
+    let reloaded = true; // if storage is blocked, don't risk reloading forever
+    try {
+      reloaded = !!sessionStorage.getItem("reloaded");
+      sessionStorage.setItem("reloaded", "1");
+    } catch {}
+    if (!reloaded) location.reload();
+    else document.querySelector("main").textContent = "The page was just updated. Reload it in a few minutes.";
+    return;
+  }
+  try {
+    sessionStorage.removeItem("reloaded");
+  } catch {}
+
   // ---------- dates (all in the visitor's local time, as YYYY-MM-DD) ----------
   const iso = (d) =>
     [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");

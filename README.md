@@ -10,6 +10,11 @@ There is no build step.
 
 Any other static host works the same way.
 
+## Updating
+
+When you change `app.js`, `config.js` or `style.css`, raise the `?v=` number beside it in `index.html`,
+so browsers don't pair a new page with an old copy of the file.
+
 ## Settings
 
 `config.js` sets the country for TV and which kinds of TV show are hidden.
