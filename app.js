@@ -5,7 +5,7 @@
 
   // Browsers keep files for a few minutes, so just after an update this script can meet an
   // older index.html. Reload once to fetch the matching one.
-  if (!$("releases") || !$("group")) {
+  if (!$("releases") || !$("group") || !$("language")) {
     let reloaded = true; // if storage is blocked, don't risk reloading forever
     try {
       reloaded = !!sessionStorage.getItem("reloaded");
@@ -37,6 +37,14 @@
     d.setDate(Math.min(day, lastDay)); // 31 March goes to 28 or 29 February
     return iso(d);
   };
+
+  // ---------- language ----------
+  // Names may be variants ("American English") or, for Chinese, a spoken form.
+  function inLanguage(names, wanted) {
+    if (wanted === "all") return true;
+    const match = wanted === "Chinese" ? /Chinese|Mandarin|Cantonese/ : new RegExp(`\\b${wanted}\\b`);
+    return names.some((name) => match.test(name));
+  }
 
   // ---------- fetching ----------
   const cache = new Map();
@@ -105,7 +113,7 @@
   }
 
   // Newest day first. Three lists per day: broadcast, local streaming, global streaming.
-  function tvFeed(since, today) {
+  function tvFeed(since, today, language) {
     const country = encodeURIComponent(config.country);
     let day = today;
     return async () => {
@@ -118,7 +126,10 @@
       const entries = lists
         .flat()
         .map((ep) => ({ ep, show: ep.show || ep._embedded?.show }))
-        .filter(({ show }) => show && !config.hiddenTvTypes.includes(show.type))
+        .filter(
+          ({ show }) =>
+            show && !config.hiddenTvTypes.includes(show.type) && inLanguage([show.language || ""], language)
+        )
         .sort(
           (a, b) =>
             (b.show.weight || 0) - (a.show.weight || 0) ||
@@ -138,7 +149,8 @@
     floor.setFullYear(floor.getFullYear() - 1);
     const at = (day) => `"${day}T00:00:00Z"^^xsd:dateTime`;
     return `
-      SELECT ?film ?article ?name ?links (MIN(?day) AS ?date) WHERE {
+      SELECT ?film ?article ?name ?links (MIN(?day) AS ?date)
+        (GROUP_CONCAT(DISTINCT ?language; separator="|") AS ?languages) WHERE {
         hint:Query hint:optimizer "None" .
         ?value wikibase:timeValue ?day . hint:Prior hint:rangeSafe true .
         FILTER(?day >= ${at(since)} && ?day <= ${at(today)})
@@ -150,6 +162,7 @@
         ?film wikibase:sitelinks ?links .
         FILTER NOT EXISTS { ?release wikibase:rank wikibase:DeprecatedRank }
         FILTER NOT EXISTS { ?film wdt:P577 ?early . FILTER(?early < ${at(iso(floor))}) }
+        OPTIONAL { ?film wdt:P364|wdt:P407 ?spoken . ?spoken rdfs:label ?language . FILTER(LANG(?language) = "en") }
       }
       GROUP BY ?film ?article ?name ?links
       ORDER BY DESC(?date) DESC(?links)`.replace(/\s+/g, " ").trim();
@@ -157,13 +170,14 @@
 
   // Newest first. Wikidata lists the films; Wikipedia supplies each article's lead image,
   // which for films is the poster, for up to 50 articles per call.
-  function movieFeed(since, today) {
+  function movieFeed(since, today, language) {
     let films;
     let start = 0;
     return async () => {
       if (!films) {
         const query = new URLSearchParams({ format: "json", query: filmQuery(since, today) });
-        films = (await getJson(`https://query.wikidata.org/sparql?${query}`)).results.bindings;
+        const found = (await getJson(`https://query.wikidata.org/sparql?${query}`)).results.bindings;
+        films = found.filter((f) => inLanguage((f.languages?.value || "").split("|"), language));
       }
       const batch = films.slice(start, start + 50);
       if (!batch.length) return null;
@@ -295,7 +309,7 @@
         ? ""
         : v.seen.size
           ? "That's everything for these dates."
-          : "Nothing was released in these dates. Try an earlier one.";
+          : "Nothing was released in these dates. Try an earlier date or another language.";
     } catch {
       if (v !== view) return;
       v.failed = true;
@@ -310,7 +324,7 @@
     const tab = location.hash === "#movies" ? "movies" : "tv";
     const today = iso(new Date());
     const since = $("since").value;
-    view = { next: TABS[tab].feed(since, today), seen: new Set() };
+    view = { next: TABS[tab].feed(since, today, $("language").value), seen: new Set() };
 
     for (const a of document.querySelectorAll("nav a")) {
       if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
@@ -335,6 +349,7 @@
     if (e.target.checkValidity()) render();
   });
   $("group").addEventListener("change", render);
+  $("language").addEventListener("change", render);
   $("retry").addEventListener("click", () => {
     $("retry").hidden = true;
     view.failed = false;

@@ -15,6 +15,11 @@ Any other static host works the same way.
 When you change `app.js`, `config.js` or `style.css`, raise the `?v=` number beside it in `index.html`,
 so browsers don't pair a new page with an old copy of the file.
 
+## Language
+
+Both tabs show English titles until another language is picked. TV uses the show's language in TVmaze.
+Movies use the languages recorded in Wikidata; a film with none recorded appears only under "All languages".
+
 ## Settings
 
 `config.js` sets the country for TV and which kinds of TV show are hidden.
