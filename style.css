@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f3, #14181a);
+  --surface: light-dark(#e2e5e1, #232a2d);
+  --text: light-dark(#171c1e, #eceeeb);
+  --muted: light-dark(#566064, #9ba6a9);
+  --accent: light-dark(#a3341c, #ff9270);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font: 16px/1.4 system-ui, sans-serif;
+}
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+header {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0 24px; padding: 0 clamp(16px, 4vw, 48px);
+  background: var(--bg); border-bottom: 1px solid var(--surface);
+}
+nav { display: flex; gap: 24px; }
+nav a {
+  padding: 14px 0 11px; border-bottom: 3px solid transparent;
+  color: var(--muted); font-size: 18px; font-weight: 600; text-decoration: none;
+}
+nav a:hover { color: var(--text); }
+nav a[aria-current] { color: var(--text); border-color: var(--accent); }
+header label { padding: 8px 0; color: var(--muted); }
+input, button {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid transparent; border-radius: 6px; padding: 7px 10px;
+}
+button { cursor: pointer; font-weight: 600; background: var(--accent); color: var(--bg); }
+
+main { flex: 1; width: 100%; padding: 24px clamp(16px, 4vw, 48px) 48px; }
+h1 { margin: 0 0 20px; font-size: 22px; text-wrap: balance; }
+#grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42%), 1fr));
+  gap: 24px 16px; margin: 0; padding: 0; list-style: none;
+}
+#grid a { display: block; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+#grid a:hover .title { text-decoration: underline; }
+.art {
+  display: grid; place-items: center; aspect-ratio: 2 / 3; margin-bottom: 8px;
+  overflow: hidden; border-radius: 4px; background: var(--surface);
+  color: var(--muted); font-size: 14px;
+}
+.art img { width: 100%; height: 100%; object-fit: cover; }
+.title { font-weight: 600; }
+
+#status { color: var(--muted); }
+footer { padding: 16px clamp(16px, 4vw, 48px); color: var(--muted); font-size: 13px; }

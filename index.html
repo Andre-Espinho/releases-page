@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New releases</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Release type">
+    <a href="#tv" data-tab="tv">TV</a>
+    <a href="#movies" data-tab="movies">Movies</a>
+  </nav>
+  <label>Released since <input type="date" id="since" required></label>
+</header>
+
+<main>
+  <h1 id="heading"></h1>
+  <ul id="grid"></ul>
+  <p id="status" role="status"></p>
+  <button id="retry" type="button" hidden>Try again</button>
+  <div id="sentinel"></div>
+</main>
+
+<footer>
+  TV data from <a href="https://www.tvmaze.com">TVmaze</a> (CC BY-SA).
+  Movie data from <a href="https://www.wikidata.org">Wikidata</a> (CC0) and
+  <a href="https://en.wikipedia.org">Wikipedia</a>. Posters belong to their owners.
+</footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
